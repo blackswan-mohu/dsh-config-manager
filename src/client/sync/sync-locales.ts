@@ -152,6 +152,10 @@ export const zh = {
   // 名字必须写明方向（issue 121）：这条链路只下行、绝不上传 —— 叫「同步」会被读成双向。
   'syncflow.title': '从远端合并到本机',
   'syncflow.button': '从远端合并到本机',
+  'syncflow.postExit': '退出后同步',
+  'syncflow.postExitHint': '退出 DSH 后自动重新打开，并在启动时执行一轮同步',
+  'syncflow.postExitQueued': '已登记退出后同步：退出 DSH 后会自动重新打开并执行一轮同步。',
+  'syncflow.postExitFailed': '登记退出后同步失败',
   // 方向说明（悬停 title，挂在动作行）：只下行 + 双向该去哪儿；常驻成行会与按钮名重复（DESIGN.md §7）
   // 方案 A：有基线且三方合并全部 skip = 远端与本机一致，不必同步
   'syncflow.upToDate': '已是最新，无需同步',
@@ -1267,6 +1271,10 @@ export const en: Record<keyof typeof zh, string> = {
   'warnings.title': 'Section Warnings',
   'syncflow.title': 'Merge from remote',
   'syncflow.button': 'Merge from remote',
+  'syncflow.postExit': 'Sync after exit',
+  'syncflow.postExitHint': 'After DSH exits it reopens automatically and runs one sync round at startup',
+  'syncflow.postExitQueued': 'Queued for after exit: DSH will reopen and run one sync round.',
+  'syncflow.postExitFailed': 'Could not queue sync after exit',
   // Plan A: with a baseline, an all-skip three-way merge means local and remote already match
   'syncflow.upToDate': 'Already up to date; nothing to sync',
   // Page-header subtitle and overview strip (2026-12-09 sync main screen): the pending count

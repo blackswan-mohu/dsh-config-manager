@@ -139,6 +139,8 @@ export const SYNC_API = {
   sync: `${API_BASE}/sync/sync`,
   applyItems: `${API_BASE}/sync/apply-items`,
   cancel: `${API_BASE}/sync/cancel`,
+  /** 登记一次「退出后同步」：写入待办并拉起 detached watcher。 */
+  postExit: `${API_BASE}/sync/post-exit`,
   autosync: `${API_BASE}/sync/autosync`,
   /** 「立即跑一轮自动同步」（unlanded 重试的唯一正确入口；长耗时，客户端须用长超时）。 */
   autosyncRun: `${API_BASE}/sync/autosync/run`,

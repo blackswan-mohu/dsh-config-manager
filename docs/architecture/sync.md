@@ -16,7 +16,7 @@
 
 ### 2.1 HTTP（`src/routes/sync.ts`、`src/routes/profiles.ts`）
 
-同步端点共 24 条，全部是 `endpoint({ path, methods }, …)`，实现都在 `src/routes/sync.ts`。行号随实现漂移（本文件此前维护的行号已整轮失效），这里只留端点名，定位靠在该文件里搜 `path:`：status、workdir/reset、config、ui-prefs、push、pull、github/start、github/poll、github/cancel、github/validate、github/repositories（GET 列 + POST 建，同一路径）、history、probe、download、snapshot-delete、snapshots-list、sync（预览）、apply-items、cancel、autosync、selection、rollback、merge-preview、apply-merge。
+同步端点共 25 条，全部是 `endpoint({ path, methods }, …)`，实现都在 `src/routes/sync.ts`。行号随实现漂移（本文件此前维护的行号已整轮失效），这里只留端点名，定位靠在该文件里搜 `path:`：status、workdir/reset、config、ui-prefs、push、pull、github/start、github/poll、github/cancel、github/validate、github/repositories（GET 列 + POST 建，同一路径）、history、probe、download、snapshot-delete、snapshots-list、sync（预览）、apply-items、cancel、autosync、selection、rollback、merge-preview、apply-merge。
 
 档案端点：list `src/routes/profiles.ts:70`、launch `:93`、detail `:118`、create `:130`、copy `:156`、rename `:189`、delete `:209`、stop `:232`。写操作过 `withMutationGate`（create/copy/rename/delete 四个），**例外是 launch（`:93`）与 stop（`:232`）**：它们操作子进程生命周期而不是配置字节，gate 会占全局写锁，而 launch 最长要等 30 s 子进程就绪（§7.2），塞进锁里会把其它写全堵住。
 
@@ -31,6 +31,12 @@
 - **本地改动监听**：`realtimeChannels` 驱动 watcher，回调里对每个 realtime 通道 `trigger('local-change')`（`:398-412`、`:417-421`）。
 - **远端轮询**：`remoteTimers`（缺省 5 min，2026-11-09 由 60 s 上调；见 `src/sync/autosync-config.ts:41`）。本地改动的即时性由文件监听负责，远端新快照晚 5 分钟发现不影响上行。
 - **收尾补跑**：`running` 期间的新触发按通道记进 `pendingTriggers`（`:233`、`:311-318`），本轮收尾逐通道补跑（`:450-457`）；`stop()` 清三张 timer 表 + `pendingTriggers.clear()` + 断 watcher（`:282-293`）。
+
+### 2.2.1 退出后同步
+
+- `POST /api/dsh-config-manager/sync/post-exit` 在 `syncDir/post-exit.json` 登记一次性待办（action / channel / sourcePid / createdAt），并写 `post-exit-watch.mjs`、以 detached 子进程拉起（`src/sync/post-exit.ts`）。
+- watcher 等当前 host pid 与父 pid 都退出后重新拉起应用；新进程只在 `createHostLifecycle` 启动（启动分类 NORMAL）后读取待办，调用 `AutoSyncScheduler.runOnce(channel, { reason: 'post-exit', forceEnabled: true })`，完成后清待办。
+- `forceEnabled` 仅此入口使用；自动同步总开关关闭时它也能跑这一轮，其他入口的 `enabled` 门不变。启动分类 BLOCKED 时不消费待办；同一进程登记的待办不会被自己消费。
 
 ### 2.3 宿主工具与 CLI
 

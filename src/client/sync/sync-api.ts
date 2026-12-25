@@ -2171,6 +2171,14 @@ export class SyncApi {  readonly t: UiT
     return postJson<AutosyncRunResult>(SYNC_API.autosyncRun, { transport }, this.t, { ...SYNC_OPTS, timeoutMs: 300_000 });
   }
 
+  /**
+   * 登记一次退出后同步：只写待办并拉起 watcher；实际同步在下次启动并完成启动分类后执行。
+   * 用户退出 DSH 后 watcher 会重新拉起应用；若用户手动重开也同样会消费待办。
+   */
+  async queuePostExit(channel: SyncTransportType): Promise<{ ok: boolean; queued: boolean; watcherPid: number | null }> {
+    return postJson(SYNC_API.postExit, { channel }, this.t, SYNC_OPTS);
+  }
+
   /** 保存同步分区选择（POST /sync/selection）：模式 + 勾选分区持久化到 Host。
    *  自动同步调度器与手动 push 共用此配置（刷新/重启后仍然生效）。 */
   async saveSelection(payload: SyncSelectionPayload): Promise<SyncSelectionPayload> {

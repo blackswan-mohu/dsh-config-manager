@@ -129,6 +129,16 @@ test('runOnce: enabled=false → skipped(disabled)，不写历史', async () => 
   assert.equal(getConfig().consecutiveFailures, 0);
 });
 
+test('runOnce: forceEnabled only bypasses the disabled gate for explicit post-exit runs', async () => {
+  const cfg: AutosyncConfig = { enabled: false, interval: '30m', startupMinIntervalMs: 300000, consecutiveFailures: 0 };
+  // 用 stale lock 使后续路径可预测地停在 mutation-lock-stale，不依赖真实引擎/网络。
+  const { scheduler } = makeScheduler({ cfg, engine: {}, history: [], mutationLock: staleLockPort() });
+  const normal = await scheduler.runOnce('git');
+  assert.equal(normal.skipReason, 'disabled', 'default path must keep the disabled gate');
+  const forced = await scheduler.runOnce('git', { forceEnabled: true, reason: 'post-exit' });
+  assert.equal(forced.skipReason, 'mutation-lock-stale', 'forced run must pass the disabled gate');
+});
+
 test('runOnce: 未配置的云端点通道（s3/gist）→ skipped(unconfigured)，不抛错、不构造引擎（安静跳过）', async () => {
   const cfg: AutosyncConfig = { enabled: true, interval: '30m', startupMinIntervalMs: 300000, consecutiveFailures: 0 };
   let engineBuilt = false;

@@ -49,7 +49,8 @@ const LEGACY_FLAT = new Map([
   // 142 → 145（2026-12-13）：142 早已落后于现实——`0f60288d` 实测就是 144，
   // 只因 `check:docs` 先红、`check:all` 的 `&&` 链没跑到 check:layout，这 2 个漏账一直没暴露；
   // 本轮 SYNC-SCOPE-01 下沉新增 `sync-scope-status.ts` 再 +1。这次记账把漏账补齐。
-  ['sync', 145],
+  // 145 → 147（2026-12-25）：退出后同步新增 `post-exit.ts` 与其单测 `post-exit.test.ts`。
+  ['sync', 147],
   ['foreign', 122],
   ['ui', 121],
   // 76 → 78（2026-12-15）：合入同步迁移阻塞修复，新增 `use-sync-migration.ts` 与其接线测试。

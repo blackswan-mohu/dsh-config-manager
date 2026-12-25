@@ -254,6 +254,11 @@ export interface AutosyncRunOptions {
   startup?: boolean;
   /** 触发来源：interval / remote-poll / local-change / manual / startup / enable-toggle / unlanded-retry。 */
   reason?: string;
+  /**
+   * 仅用于用户显式登记的退出后同步：即使自动同步总开关关闭，也执行这一轮。
+   * 其他入口不得传（自动同步仍以 cfg.enabled 为准）。
+   */
+  forceEnabled?: boolean;
 }
 
 /** watcher 工厂入参（缺省实现 = 真实 SyncWatcher；测试注入内存实现）。 */
@@ -937,7 +942,7 @@ export class AutoSyncScheduler {
     // 并发互斥由 runOnce 的同步段负责（判 + 置位在首个 await 之前）：这里不能再判 `this.running`，
     // runOnce 已经置位，重复判断会把每一轮都挡掉。
     const cfg = await this.readConfig(channel);
-    if (!cfg.enabled) {
+    if (!cfg.enabled && opts.forceEnabled !== true) {
       return { status: 'skipped', direction: 'none', skipReason: 'disabled', historyId: '', consecutiveFailures: cfg.consecutiveFailures };
     }
 

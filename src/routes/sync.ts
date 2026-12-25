@@ -62,6 +62,7 @@ import { loadSyncState } from '../sync/sync-state.ts'
 import { resolveSessionFormatDisposition, sessionFormatAbortResponse } from './session-format.ts'
 import { readUiPrefs, updateUiPrefs } from '../sync/ui-prefs.ts'
 import type { UiPrefsChannel } from '../sync/ui-prefs.ts'
+import { clearPostExitJob, isPostExitChannel, launchPostExitWatcher, queuePostExitJob } from '../sync/post-exit.ts'
 import fs from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 
@@ -613,6 +614,38 @@ export function syncRoutes(env: RoutesEnv): WebRoute[] {
         writeSyncRouteError(res, error)
       }
     })),
+    // ---------------------------------------------- sync/post-exit
+    // 登记一次「退出后同步」：只写待办 + 拉起 detached watcher；真正同步在下次启动
+    // 完成启动分类后由 src/index.ts 消费待办、复用 scheduler.runOnce()。
+    endpoint({ path: '/api/dsh-config-manager/sync/post-exit', methods: ['POST'] }, async (req, res) => {
+      try {
+        const body = await requireJsonObject(req)
+        const channel = body['channel']
+        if (!isPostExitChannel(channel)) {
+          throw new SyncRouteError('channel must be one of git, webdav, s3, gist', 400, 'post-exit-invalid-channel')
+        }
+        const job = queuePostExitJob(env.syncDir, channel)
+        let watcher: { readonly watcherPath: string; readonly pid: number | null }
+        try {
+          watcher = (env.spawnPostExitWatcher ?? ((syncDir: string) => launchPostExitWatcher(syncDir)))(env.syncDir)
+        } catch (error) {
+          // watcher 起不来时不能留下一条永远不会执行的待办。
+          clearPostExitJob(env.syncDir)
+          throw error
+        }
+        writeJson(res, 200, {
+          ok: true,
+          queued: true,
+          action: job.action,
+          channel: job.channel,
+          createdAt: job.createdAt,
+          watcherPid: watcher.pid,
+          watcherPath: watcher.watcherPath,
+        })
+      } catch (error) {
+        writeSyncRouteError(res, error)
+      }
+    }),
     // ------------------------------------------------------ sync/pull
     // m-sync-ui：拉取差异预览（只读：list/download → 转临时 ZIP → Importer 分析出计划摘要）。
     // 绝不直接写配置、绝不执行导入（executeImportPlan 由上层按用户确认驱动）。

@@ -157,4 +157,11 @@ export type RouteEnvInferred = {
   writeItemCache: (url: string, itemId: string, manifestRaw: string, zipBytes: Uint8Array) => Promise<void>
 }
 
-export type RoutesEnv = RouteEnvInferred & { syncV2Engine?: SyncV2EnginePort }
+export type RoutesEnv = RouteEnvInferred & {
+  syncV2Engine?: SyncV2EnginePort
+  /**
+   * 测试 seam：退出后同步的 watcher 拉起。缺省走 src/sync/post-exit.ts 的
+   * launchPostExitWatcher（写脚本 + detached spawn）。
+   */
+  spawnPostExitWatcher?: (syncDir: string) => { readonly watcherPath: string; readonly pid: number | null }
+}

@@ -156,6 +156,7 @@ import type { SyncConfig, SyncTransportType } from './sync/sync-config.ts'
 import { createPrepareSync } from './sync/config-issue-reporting.ts'
 import { AUTO_SYNC_OPT_IN_SECTIONS, defaultSyncSelection, effectiveSections, OPT_IN_SYNC_SECTIONS, readAllSyncSelections, readAllSyncSelectionsSync, readSyncSelection } from './sync/sync-selection.ts'
 import type { SyncSelection } from './sync/sync-selection.ts'
+import { startPostExitConsumption } from './sync/post-exit.ts'
 import type { SyncTransport } from './sync/transport.ts'
 import { GitMarketReader } from './market/reader.ts'
 import { parseMarketIndex } from './market/index-parser.ts'
@@ -258,7 +259,7 @@ export interface Config {
 /**
  * 本文件保留的 7 条路由的路径（被源码级守卫按文件窗口钉住，见下方 routesList 注释）。
  *
- * 其余 92 条路由的路径**声明在各自的组文件里**（src/routes/*.ts 的 endpoint({ path, methods })）——
+ * 其余 93 条路由的路径**声明在各自的组文件里**（src/routes/*.ts 的 endpoint({ path, methods })）——
  * 新增一条 API 只需那一条声明，不再有「常量表 + 路由对象」两处要同步。
  */
 export const API = {
@@ -1680,7 +1681,7 @@ function makeRoutes(deps: RoutesDeps): {
   /**
    * 路由表：本文件只保留被源码级守卫按**文件窗口**钉住的 7 条（host-entry 审计 F-04 记录的
    * tests/host/**、src/core/model-tools.test.ts、src/core/phase1-wiring.test.ts 的窗口断言）。
-   * 其余 92 条已按域拆到 src/routes/*.ts，由 buildRoutes 组装。
+   * 其余 93 条已按域拆到 src/routes/*.ts，由 buildRoutes 组装。
    * 注册顺序不影响匹配：命名路由必须互不相同（webServer 契约）。
    */
   const routeEnv: RouteEnvInferred = makeRouteEnv()
@@ -2446,6 +2447,7 @@ export function apply(ctx: Context, config?: Config): void {
   // 分类结论若已先到（异步 barrier 抢在接线前跑完），补投一次；重复投递无副作用。
   const pendingVerdict = startupVerdictRef.value
   if (pendingVerdict !== null) lifecycle.onStartupClassified(pendingVerdict)
+  startPostExitConsumption({ syncDir, isStarted: () => lifecycle.started(), runOnce: (channel) => scheduler.runOnce(channel, { reason: 'post-exit', forceEnabled: true }), log: (line, level) => (level === 'warn' ? host.log.warn(line) : host.log.info(line)) })
   // ------------------------------------------- S1：回合自动留点（宿主真接线）
   //
   // 订阅 `session/event`（@deepseek-ai/dsh-session 的 post-commit fire-and-forget feed）。

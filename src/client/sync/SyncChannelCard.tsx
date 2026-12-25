@@ -32,6 +32,8 @@ export interface SyncChannelCardHandlers {
   onOpenConfig: () => void
   onClear: () => void
   onRunSyncSmart: () => void
+  /** 登记一次退出后同步（退出 DSH 后自动重开并跑一轮）。 */
+  onQueuePostExit: () => void
   onRetryUnlanded: () => void
   /** 打开同步设置弹窗（`settings` 页签 = 自动同步与加密） */
   onOpenSettings: (tab?: 'content' | 'settings') => void
@@ -234,6 +236,14 @@ export function SyncChannelCard({
             onClick={handlers.onOpenDiff}
           >
             {t('syncflow.previewDiff')}
+          </Button>
+          <Button
+            variant="ghost"
+            disabled={busyAny || waitForWorkdir || githubBusy}
+            onClick={handlers.onQueuePostExit}
+            title={t('syncflow.postExitHint')}
+          >
+            {t('syncflow.postExit')}
           </Button>
           <span className={css.statusSpacer} />
           <span className={css.pickerAction}>

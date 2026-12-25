@@ -24,6 +24,7 @@ import { SyncRecentUndoCard } from './v2/SyncRecentUndoCard.tsx'
 import { SyncSubviews, type SyncSubview } from './v2/SyncSubviews.tsx'
 import { SyncDialogsHost } from './SyncDialogsHost.tsx'
 import { PluginKeptSection } from './SyncRestoreViews.tsx'
+import { toast } from '../common/feedback/toast-store.ts'
 import { formOfSyncUiState, useSyncPanelController, type PushPreviewSlice } from './use-sync-panel-controller.ts'
 import css from '../config-manager.module.css'
 
@@ -82,6 +83,13 @@ export function SyncPanel({ api, t, cmT }: SyncPanelProps) {
           onOpenConfig: () => { openChannelDialogFor(channel) },
           onClear: () => { setClearTarget(channel) },
           onRunSyncSmart: () => { void runSyncSmart(channel) },
+          onQueuePostExit: () => {
+            void api.queuePostExit(channel)
+              .then(() => { toast.ok(t('syncflow.postExitQueued')) })
+              .catch((err: unknown) => {
+                toast.error(t('syncflow.postExitFailed') + t('common.labelSeparator') + redact(err instanceof Error ? err.message : String(err)))
+              })
+          },
           onRetryUnlanded: () => { void retryUnlanded(channel) },
           onOpenSettings: (tab?: 'content' | 'settings') => { openSyncSettingsFor(channel, tab) },
           onOpenDiff: () => { switchChannel(channel); setDiffOpen(true) },

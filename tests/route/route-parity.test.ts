@@ -149,6 +149,7 @@ const ROUTE_SNAPSHOT = [
   ['exact', 'GET+POST', '/api/dsh-config-manager/sync/github/repositories'],
   ['exact', 'GET', '/api/dsh-config-manager/sync/history'],
   ['exact', 'POST', '/api/dsh-config-manager/sync/merge-preview'],
+  ['exact', 'POST', '/api/dsh-config-manager/sync/post-exit'],
   ['exact', 'POST', '/api/dsh-config-manager/sync/probe'],
   ['exact', 'POST', '/api/dsh-config-manager/sync/pull'],
   ['exact', 'POST', '/api/dsh-config-manager/sync/download'],
@@ -251,10 +252,10 @@ function declaredRoutes(): string[] {
   return rows.sort();
 }
 
-test('W1 parity：路由清单与预期快照逐条一致（99 条）', () => {
+test('W1 parity：路由清单与预期快照逐条一致（100 条）', () => {
   const expected = ROUTE_SNAPSHOT.map(([kind, methods, routePath]) => row(kind as string, (methods as string).split('+'), routePath as string)).sort();
   const actual = declaredRoutes();
-  assert.equal(expected.length, 99, '快照自身应为 99 条');
+  assert.equal(expected.length, 100, '快照自身应为 100 条');
   assert.deepEqual(actual, expected, 'kit 化/拆组后路由声明集合必须逐条不变');
 });
 
@@ -266,8 +267,8 @@ test('W1 parity 解析器自检：少一条 / 改一条 / 改方法都会被检�
   assert.notDeepEqual(dropped, expected, '少一条路由必须被判为不一致');
   const renamed = [...actual.slice(1), actual[0]!.replace(/\/[^/]+$/, '/__drifted__')];
   assert.notDeepEqual(renamed, expected, '路径漂移必须被判为不一致');
-  // 解析器必须真的解析到 99 条（否则上面的 deepEqual 可能是「两边都空」的假绿）
-  assert.equal(actual.length, 99, `解析到的路由数应为 99，实际 ${actual.length}`);
+  // 解析器必须真的解析到 100 条（否则上面的 deepEqual 可能是「两边都空」的假绿）
+  assert.equal(actual.length, 100, `解析到的路由数应为 100，实际 ${actual.length}`);
 });
 
 /** 单份源码里的真实路由声明数（与 declaredRoutes 同一解析口径）。 */
@@ -310,9 +311,9 @@ test('W1 parity：路由计数散文必须与真实声明数一致（routes-F5 �
   const indexSource = sources[0] as { file: string; text: string };
   const indexCount = countDeclarations(indexSource.text);
   const builtCount = actual - indexCount;
-  assert.equal(actual, 99, '真实声明总数应为 99');
+  assert.equal(actual, 100, '真实声明总数应为 100');
   assert.equal(indexCount, 7, 'src/index.ts 保留的声明应为 7');
-  assert.equal(builtCount, 92, 'buildRoutes 拆出的声明应为 92');
+  assert.equal(builtCount, 93, 'buildRoutes 拆出的声明应为 93');
 
   const claims: Array<{ file: string; label: string; stated: number; expected: number }> = [];
   const collect = (file: string, text: string, re: RegExp, label: string, expected: number): void => {
