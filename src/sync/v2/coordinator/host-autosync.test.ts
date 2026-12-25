@@ -66,6 +66,23 @@ test('makeHostV2AutosyncRunner：非 Gist 通道以 trigger=timer / direction=bi
   assert.equal(gist.skipReason, 'v2-unsupported');
 });
 
+test('makeHostV2AutosyncRunner: includeManualOptIns admits explicitly selected manual sections only when requested', async () => {
+  const calls: Array<readonly string[]> = [];
+  const runner = makeHostV2AutosyncRunner({
+    syncDir: '/tmp/unused',
+    readConfig: async () => ({ schemaVersion: 2, transport: 'git', git: { repoUrl: 'https://github.com/acme/sync.git' } }),
+    selectedSections: () => ['settings', 'sessions', 'mcp', 'workspaces'],
+    runHost: {
+      async enqueue(intent) { calls.push(intent.sections); return [] },
+      async runOnce() { return { kind: 'ran', report: { claimed: 2, succeeded: 2, failed: 0, retried: 0, stopped: 'idle' } } },
+    },
+  });
+  await runner('git', { reason: 'post-exit', includeManualOptIns: true });
+  assert.deepEqual(calls[0], ['settings', 'sessions', 'mcp', 'workspaces'], 'explicit post-exit sync keeps selected manual sections');
+  await runner('git', { reason: 'timer' });
+  assert.deepEqual(calls[1], ['settings', 'mcp'], 'ordinary auto-sync must keep filtering manual sections');
+});
+
 test('AutoSyncScheduler 注入 runV2Round 后：v2 基线存在不自抑、非 Gist 走 v2、SAFE MODE 仍拦截', async () => {
   const syncDir = await mkdtemp(join(tmpdir(), 'dcm-autosync-v2-'));
   try {

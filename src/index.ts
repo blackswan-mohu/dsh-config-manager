@@ -1367,7 +1367,7 @@ function makeRoutes(deps: RoutesDeps): {
   const scheduler = new AutoSyncScheduler({
     syncDir,
     host,
-    makeSyncEngine: (cfg: SyncConfig) => makeSyncEngine(cfg, { optInSections: selectionOptInSections(channelOf(cfg), true) }),
+    makeSyncEngine: (cfg: SyncConfig, runOpts) => makeSyncEngine(cfg, { optInSections: selectionOptInSections(channelOf(cfg), runOpts?.includeManualOptIns !== true) }),
     runV2Round: makeHostV2AutosyncRunner({ syncDir, runHost: syncV2Run.autoRoundHost, selectedSections: (ch) => (selectionCache[ch] === undefined ? undefined : effectiveSections(selectionCache[ch])) }),
     probeRemoteChange: createHostRemoteChangeProbe({
       syncDir,
@@ -2447,7 +2447,7 @@ export function apply(ctx: Context, config?: Config): void {
   // 分类结论若已先到（异步 barrier 抢在接线前跑完），补投一次；重复投递无副作用。
   const pendingVerdict = startupVerdictRef.value
   if (pendingVerdict !== null) lifecycle.onStartupClassified(pendingVerdict)
-  startPostExitConsumption({ syncDir, isStarted: () => lifecycle.started(), runOnce: (channel) => scheduler.runOnce(channel, { reason: 'post-exit', forceEnabled: true }), log: (line, level) => (level === 'warn' ? host.log.warn(line) : host.log.info(line)) })
+  startPostExitConsumption({ syncDir, isStarted: () => lifecycle.started(), runOnce: (channel) => scheduler.runOnce(channel, { reason: 'post-exit', forceEnabled: true, includeManualOptIns: true }), log: (line, level) => (level === 'warn' ? host.log.warn(line) : host.log.info(line)) })
   // ------------------------------------------- S1：回合自动留点（宿主真接线）
   //
   // 订阅 `session/event`（@deepseek-ai/dsh-session 的 post-commit fire-and-forget feed）。

@@ -45,7 +45,7 @@ export interface AutosyncV2RoundOutcome {
 
 export type AutosyncV2RoundFn = (
   channel: SyncTransportType,
-  opts: { readonly reason?: string },
+  opts: { readonly reason?: string; readonly includeManualOptIns?: boolean },
 ) => Promise<AutosyncV2RoundOutcome>;
 
 export interface HostV2AutosyncOptions {
@@ -72,7 +72,7 @@ export function makeHostV2AutosyncRunner(options: HostV2AutosyncOptions): Autosy
     );
     return next;
   };
-  return async (channel, opts?: { readonly reason?: string }): Promise<AutosyncV2RoundOutcome> => {
+  return async (channel, opts?: { readonly reason?: string; readonly includeManualOptIns?: boolean }): Promise<AutosyncV2RoundOutcome> => {
     if (channel === 'gist') {
       return { status: 'skipped', skipReason: 'v2-unsupported', idle: true };
     }
@@ -80,7 +80,12 @@ export function makeHostV2AutosyncRunner(options: HostV2AutosyncOptions): Autosy
     if (cfg === null || cfg.transport !== channel) {
       return { status: 'skipped', skipReason: 'unconfigured', idle: true };
     }
-    const sections = selectAutoSyncV2Sections(options.selectedSections(channel));
+    const selectedSections = options.selectedSections(channel);
+    // 普通自动同步只放行 auto 档；用户明确登记的退出后同步与手动同步同口径，
+    // 可以带上其在分区选择里显式勾选的手动分区（sessions / workspaces / pluginData 等）。
+    const sections = opts?.includeManualOptIns === true
+      ? (selectedSections === undefined || selectedSections.length === 0 ? [...PORTABLE_SECTION_IDS] : [...selectedSections])
+      : selectAutoSyncV2Sections(selectedSections);
     if (sections.length === 0) {
       return { status: 'skipped', skipReason: 'empty-sections', idle: true };
     }

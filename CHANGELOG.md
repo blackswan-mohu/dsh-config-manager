@@ -34,7 +34,7 @@ This file records release highlights of dsh-config-manager (bilingual: 中文 + 
 
 ### 🆕 新增 · Added
 
-- **同步页新增「退出后同步」**：登记后由 detached watcher 等当前 DSH 进程退出，再自动重新拉起应用；新进程完成启动分类后消费一次性待办，复用自动同步引擎跑一轮。同步页通道卡上有对应按钮；不需要先打开自动同步总开关。
+- **同步页新增「退出后同步」**：登记后由 detached watcher 等当前 DSH 进程退出，再自动重新拉起应用；新进程完成启动分类后消费一次性待办，复用自动同步引擎跑一轮（用户显式勾选的 session / workspace 等手动分区一并带上；普通自动同步的过滤不变）。同步页通道卡上有对应按钮；不需要先打开自动同步总开关。
   **Sync page adds “Sync after exit”**: a detached watcher waits for the current DSH process to exit, reopens the app, and the next startup consumes the one-shot job by running one auto-sync round. A button on each sync channel card queues it; the auto-sync master switch is not required.
 - **环境 › 空间统一为「占用与删除」**：除运行中保护的环境锁（标明不可删除）外，所有占用行（含回滚点库、备份文件、同步配置与工作副本、同步账本与祖先缓存等）都可逐项勾选删除；可重建缓存可一键勾选，含不可恢复或运行态项时逐项说明后果并要求勾选「我已知晓，删除后不可恢复」；部分失败保留失败项勾选并可重试。
   **Environment › Space is now one "Usage & deletion" page**: except the runtime environment lock (marked as not deletable), every usage row (including rollback points, backup files, sync config and working copies, and the sync ledger and ancestor cache) can be selected and deleted item by item; rebuildable caches can be selected in one click, irreversible or runtime items explain their consequences per item and require acknowledging "I understand this cannot be undone", and partially failed deletions keep the failed rows selected for retry.

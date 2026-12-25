@@ -35,8 +35,8 @@
 ### 2.2.1 退出后同步
 
 - `POST /api/dsh-config-manager/sync/post-exit` 在 `syncDir/post-exit.json` 登记一次性待办（action / channel / sourcePid / createdAt），并写 `post-exit-watch.mjs`、以 detached 子进程拉起（`src/sync/post-exit.ts`）。
-- watcher 等当前 host pid 与父 pid 都退出后重新拉起应用；新进程只在 `createHostLifecycle` 启动（启动分类 NORMAL）后读取待办，调用 `AutoSyncScheduler.runOnce(channel, { reason: 'post-exit', forceEnabled: true })`，完成后清待办。
-- `forceEnabled` 仅此入口使用；自动同步总开关关闭时它也能跑这一轮，其他入口的 `enabled` 门不变。启动分类 BLOCKED 时不消费待办；同一进程登记的待办不会被自己消费。
+- watcher 等当前 host pid 与父 pid 都退出后重新拉起应用；新进程只在 `createHostLifecycle` 启动（启动分类 NORMAL）后读取待办，调用 `AutoSyncScheduler.runOnce(channel, { reason: 'post-exit', forceEnabled: true, includeManualOptIns: true })`，完成后清待办。
+- `forceEnabled` / `includeManualOptIns` 仅此入口使用：自动同步总开关关闭也能跑，且同步选择里显式勾选的 sessions / workspaces 等手动分区与手动同步同口径放行；普通自动同步的 `enabled` 门与 `auto` 档过滤不变。启动分类 BLOCKED 时不消费待办；同一进程登记的待办不会被自己消费。
 
 ### 2.3 宿主工具与 CLI
 

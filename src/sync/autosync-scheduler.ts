@@ -259,6 +259,11 @@ export interface AutosyncRunOptions {
    * 其他入口不得传（自动同步仍以 cfg.enabled 为准）。
    */
   forceEnabled?: boolean;
+  /**
+   * 仅用于用户显式登记的退出后同步：放行用户在同步选择里明确勾选的可选分区
+   * （sessions / workspaces / pluginData 等），与手动同步同口径。普通自动同步不传。
+   */
+  includeManualOptIns?: boolean;
 }
 
 /** watcher 工厂入参（缺省实现 = 真实 SyncWatcher；测试注入内存实现）。 */
@@ -280,7 +285,7 @@ export interface AutoSyncSchedulerOptions {
   syncDir: string;
   host: { log: Logger };
   /** 注入 SyncEngine 构造器：按 SyncConfig 构造对应通道的引擎（git/webdav）。 */
-  makeSyncEngine: (cfg: SyncConfig) => SyncEngine;
+  makeSyncEngine: (cfg: SyncConfig, opts?: AutosyncRunOptions) => SyncEngine;
   /** 消息翻译器 */
   msg: MsgFunc;
   runs: RunRegistry;
@@ -369,7 +374,7 @@ export interface AutoSyncSchedulerOptions {
 export class AutoSyncScheduler {
   private readonly syncDir: string;
   private readonly host: { log: Logger };
-  private readonly makeSyncEngine: (cfg: SyncConfig) => SyncEngine;
+  private readonly makeSyncEngine: (cfg: SyncConfig, opts?: AutosyncRunOptions) => SyncEngine;
   private readonly runs: RunRegistry;
   private readonly now: () => Date;
   private readonly readConfig: (channel: SyncTransportType) => Promise<AutosyncConfig>;
@@ -812,7 +817,10 @@ export class AutoSyncScheduler {
           consecutiveOverride: cfg.consecutiveFailures,
         });
       }
-      const outcome = await this.runV2Round!(channel, { ...(opts.reason === undefined ? {} : { reason: opts.reason }) });
+      const outcome = await this.runV2Round!(channel, {
+        ...(opts.reason === undefined ? {} : { reason: opts.reason }),
+        ...(opts.includeManualOptIns === true ? { includeManualOptIns: true } : {}),
+      });
       idle = outcome.idle === true;
       // 「真正有改动或失败」由本轮 outcome 判定：空转（upToDate）与各类 skipped 不算；
       // 只有真实 success（无 skipReason）、partial、failed 才在活动页保留终态卡片。
@@ -1063,6 +1071,7 @@ export class AutoSyncScheduler {
     const preflight = await this.detectPhase(channel, cfg, nowIso, historyId, {
       localCheck: preflightLocalCheck,
       exportCache: preflightCache,
+      includeManualOptIns: opts.includeManualOptIns === true,
     });
     if (preflight.kind === 'skip') {
       if (preflightLocalCheck) this.clearDirtyRetry(channel);
@@ -1145,10 +1154,11 @@ export class AutoSyncScheduler {
       // 实测单插件 44.7s/轮），预检省下的开销全被这一步还回去。
       const activeCache = releaseLock === null ? preflightCache : new RoundExportCache();
       const phase = releaseLock === null
-        ? preflight
-        : await this.detectPhase(channel, cfg, nowIso, historyId, {
+          ? preflight
+          : await this.detectPhase(channel, cfg, nowIso, historyId, {
             localCheck: preflightLocalCheck,
             exportCache: activeCache,
+            includeManualOptIns: opts.includeManualOptIns === true,
           });
       if (preflightLocalCheck || phase.kind === 'work') this.clearDirtyRetry(channel);
       if (phase.kind === 'skip') return phase.result;
@@ -1677,7 +1687,7 @@ export class AutoSyncScheduler {
      * localCheck=false = 本轮只回答「远端有没有新快照」，不跑本地导出（60s 远端轮询专用）。
      * 本地是否改动由 realtime 监听与兜底 interval 负责；这不是近似判定 —— 需要比对时比的仍是载荷字节。
      */
-    opts: { localCheck?: boolean; exportCache?: RoundExportCache } = {},
+    opts: { localCheck?: boolean; exportCache?: RoundExportCache; includeManualOptIns?: boolean } = {},
   ): Promise<AutosyncDetectOutcome> {
     // 读该通道 sync-config：按通道判定「已配置」——git 看 git.repoUrl、webdav 看 webdav.url。
     // SEC-03：「未配置」有两种成因 —— 真的没配，或存过的地址被白名单拒掉（读侧丢弃）。
@@ -1704,7 +1714,7 @@ export class AutoSyncScheduler {
       return { kind: 'skip', result };
     }
 
-    const engine = this.makeSyncEngine(syncCfg!);
+    const engine = this.makeSyncEngine(syncCfg!, { ...(opts.includeManualOptIns === true ? { includeManualOptIns: true } : {}) });
 
     // 加密快照检测：远端最新快照为加密 → 自动同步无密码无法解密 → 整体跳过，
     // 同步历史记录 skipReason='encrypted'（提示需手动输入密码同步）。

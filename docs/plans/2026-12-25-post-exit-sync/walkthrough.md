@@ -5,7 +5,7 @@
 ## 1 改动
 
 - `src/sync/post-exit.ts`：`post-exit.json` 待办读写/认领、detached watcher 脚本生成与拉起、`startPostExitConsumption()` 启动消费。watcher 等当前 host pid 与父 pid 都退出后，重新拉起应用（不继承 `ELECTRON_RUN_AS_NODE`）。
-- `src/sync/autosync-scheduler.ts`：`AutosyncRunOptions.forceEnabled`，仅 post-exit 入口使用。
+- `src/sync/autosync-scheduler.ts` 与 `src/sync/v2/coordinator/host-autosync.ts`：`AutosyncRunOptions.forceEnabled` / `includeManualOptIns`，仅 post-exit 入口使用（显式勾选的 sessions 等手动分区与手动同步同口径放行；普通自动同步过滤不变）。
 - `src/routes/sync.ts`：新增 `POST /api/dsh-config-manager/sync/post-exit`；`src/routes/context.ts` 增加测试用 `spawnPostExitWatcher` seam。
 - `src/index.ts`：lifecycle 启动后调用 `startPostExitConsumption()`，复用 `scheduler.runOnce(..., { reason: 'post-exit', forceEnabled: true })`。
 - `src/client/sync/SyncChannelCard.tsx`、`SyncPanel.tsx`、`sync-api.ts`、`common/infra/routes.ts`、`sync-locales.ts`：通道卡新增「退出后同步」按钮、请求方法、zh/en 文案与 toast。
